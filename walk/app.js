@@ -10,6 +10,7 @@ import { Input } from './js/input.js';
 import './js/lang.js';
 import { Hud, DIR, SEE } from './js/hud.js';
 import { Walker, Tape, Glow } from './js/tools.js';
+import { FloodLayer } from './flood/flood.js';
 
 const EYE = 1.62, WALK = 1.9, RUN = 3.8, KEY = 'ringwood-walk-1', clamp = (v, a, b) => Math.min(b, Math.max(a, v)), calm = matchMedia('(prefers-reduced-motion:reduce)');
 const STATUS = { 图: '图纸上有', 标准: '按标准定的', 厂家: '按厂家资料', 推算: '推算的，要核对', 待定: '待定，图纸没给' };
@@ -44,7 +45,7 @@ class App {
       this.hud.mode(false); this.resize(); this.light(); window.__booted = true; this.loop();
       readJson('./img/list.json').then(l => this.hud.pictures(Array.isArray(l) ? l : []), () => this.hud.pictures([]));
       const nav = readBin('./data/nav.bin', this.index.nav.size).then(b => { this.nav = new Nav(parseNav(b, this.index)); this.body = new Body(this.nav, this.world.doors); }); nav.catch(() => {});
-      await this.world.load('SITE', 'site');
+      await this.world.load('SITE', 'site'); this.flood = new FloodLayer(this);
       if (this.saved) { await nav; await this.resume(); }
       for (const u of this.index.units) await Promise.all([this.world.load(u.id, 'ext'), this.world.load(u.id, 'door')]);
       await nav; if (this.s.unit && !this.saved) { const b = document.getElementById('cont'); b.hidden = false; b.textContent = `接着上次：${this.s.unit}`; } this.ready = true; if (this.s.rain) this.light(); this.touched();
@@ -180,7 +181,7 @@ class App {
     const size = this.s.quality === 'smooth' ? 1024 : 2048; if (!xray) { this.sky.updateShadow(focus, near ? 13 : play && s.view === 'doll' ? 16 : 34, size, this.shadowForce || this.shadowWalk); this.shadowForce = this.shadowWalk = false; }
     U.uGhost.value = play && s.view === 'doll' ? .45 : play && s.view === 'fly' && !this.insideUnit({ x: c.position.x, z: c.position.z }) ? .6 : 1; this.sky.dome.visible = !xray; this.scene.background = xray ? this.backdrop : null; U.uLift.value = play && s.view === 'doll' ? .45 : 0; if (this.rain) { this.rain.mesh.visible = s.rain && !xray; this.rain.u.uT.value += dt; this.rain.u.uC.value.copy(c.position); }
     if (this.glow) { const on = this.lightsOn() && !xray; this.glow.mesh.visible = on; this.glow.k.value = .55 - .4 * this.sky.dayness; this.glow.h.value = db.y; }
-    if (this.tape.on) this.tape.update(c, innerWidth, innerHeight); this.r.render(this.scene, c);
+    if (this.tape.on) this.tape.update(c, innerWidth, innerHeight); this.r.render(this.scene, c); if (this.flood) this.flood.tick();
   }
   state() { const s = this.s, b = this.body; if (b && s.mode === 'play') { s.x = b.x; s.y = b.y; s.z = b.z; } return { s: JSON.parse(JSON.stringify(s)) }; }
   save() { try { const { mode, ...s } = this.state().s; localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 存不了就算了 */ } }
