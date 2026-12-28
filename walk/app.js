@@ -7,6 +7,7 @@ import { U, setAnisotropy } from './js/materials.js';
 import { World, SYS, LAYER_NAME } from './js/world.js';
 import { Nav, Body } from './js/nav.js';
 import { Input } from './js/input.js';
+import './js/lang.js';
 import { Hud, DIR, SEE } from './js/hud.js';
 import { Walker, Tape, Glow } from './js/tools.js';
 
@@ -127,7 +128,7 @@ class App {
   async inspect(x, y) {
     const h = this.aim(x, y); if (!h) return this.hud.toast('没对准东西'); const u = h.L.unit, i = this.world.memberOf(h);
     if (!this.names.has(u)) this.names.set(u, readBin(`./data/${this.index.file['names_' + u]}`, this.index.files['names_' + u]).then(b => normNames(JSON.parse(new TextDecoder().decode(b)))).catch(() => { this.names.delete(u); return null; })); this.loadText = '正在读构件资料'; const N = await this.names.get(u); if (!N) return this.hud.toast('构件资料没读到，再点一次'); const n = h.L.d.member(N, i); if (!n) return this.hud.toast('这块没有资料');
-    const st = (n.src.match(/^\[([^\]]+)\]\s*/) || [])[1], src = n.src.replace(/^\[[^\]]+\]\s*/, '').split(' | '), mat = this.index.mats[h.mat].name, zh = mat.replace(/[A-Za-z][\w .&+-]*$/, '').trim() || mat, rows = [['材料', zh], ['尺寸依据', src[0] || '框架模型'], ['状态', STATUS[st] || (h.L.name === 'frame' || h.L.name === 'steel' ? '按框架模型' : '没写')]]; if (src[1]) rows.push(['说明', src.slice(1).join('；')]); const F = this.index.faults.filter(f => f.member === h.L.d.memberId(i)); if (F.length) rows.push(['注意', [...new Set(F.map(f => (f.kind.match(/[\u4e00-\u9fff].*$/) || [f.kind])[0]))].join('；')]); rows.push(['在哪', `${u === 'SITE' ? '场地' : u} ${LAYER_NAME[h.L.name]}`]); this.lastCard = { name: n.name, rows }; this.hud.card(this.lastCard);
+    const st = (n.src.match(/^\[([^\]]+)\]\s*/) || [])[1], src = n.src.replace(/^\[[^\]]+\]\s*/, '').split(' | '), mat = this.index.mats[h.mat].name, zh = mat.replace(/[A-Za-z][\w .&+-]*$/, '').trim() || mat, rows = [['材料', zh], ['尺寸依据', src[0] || '框架模型'], ['状态', STATUS[st] || (h.L.name === 'frame' || h.L.name === 'steel' ? '按框架模型' : '没写')]]; if (src[1]) rows.push(['说明', src.slice(1).join('；')]); const F = this.index.faults.filter(f => f.member === h.L.d.memberId(i)); if (F.length) rows.push(['注意', [...new Set(F.map(f => (f.kind.match(/[\u4e00-\u9fff].*$/) || [f.kind])[0]))].join('；')]); rows.push(['在哪', `${u === 'SITE' ? '场地' : u} ${LAYER_NAME[h.L.name]}`]); this.lastCard = { name: n.name, rows, mat: this.index.mats[h.mat] }; this.hud.card(this.lastCard);
   }
 
   /* ---------- 每一帧 ---------- */

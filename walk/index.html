@@ -79,6 +79,11 @@ input[type=range]::-moz-range-thumb{width:12px;height:34px;border-radius:3px;bac
 #gs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-width:0} #gs figure{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:center;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0 14px} #gs img{width:100%;height:100%;object-fit:contain;min-height:0} #gs figcaption{padding:10px 4px;text-align:center}
 #gal button{min-width:48px;min-height:48px;display:grid;place-items:center;border-radius:5px} #gal button:hover{background:rgba(255,255,255,.14)}
 
+/* 语言 */
+#lang{position:fixed;left:calc(12px + var(--sal));top:calc(64px + var(--sat));display:flex;overflow:hidden;z-index:4} #lang button{min-width:50px;height:40px;padding:0 10px;font-size:14px;font-weight:600} #lang .on{background:var(--tape)}
+#start:not([hidden])~#lang{left:auto;right:calc(12px + var(--sar));top:calc(12px + var(--sat))}
+html[lang=en] #blade h1{font-size:clamp(19px,5vw,50px)} html[lang=en] #look{font-size:12px}
+
 /* 开始 */
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:calc(6vh + var(--sat)) 0 calc(var(--note) + 5vh + var(--sab));pointer-events:none} #start>*{pointer-events:auto}
 #blade{background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 100px) 0 100%/100% 26px no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 1.5px,transparent 1.5px 50px) 0 100%/100% 18px no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 10px) 0 100%/100% 10px no-repeat,var(--tape);padding:16px 40px 38px max(24px,5vw);position:relative;box-shadow:0 3px 10px rgba(19,34,44,.3);max-width:calc(100vw - 18px)}
@@ -92,7 +97,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:34px;border-radius:3px;bac
 @media(hover:none),(pointer:coarse){kbd.k,#strip kbd,.seg kbd{display:none} .deskonly{display:none!important}}
 @media(max-width:820px){#strip{display:none} #bar{width:calc(100vw - 16px);max-width:520px} #bar button{flex:1;min-width:0;padding:0 2px} #doors{display:none!important} #map{width:112px;height:112px} #levels button{width:44px;height:44px} #card{bottom:calc(var(--note) + var(--bar) + 14px + var(--sab));max-height:34vh}}
 @media(min-width:821px){#xbtn{display:none!important}}
-@media(max-width:480px){#where button{padding:0 10px} #where{max-width:calc(100vw - 196px)} #plan button{min-height:58px} #pick{padding:12px} #blade{padding:12px 20px 32px 16px} .chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px} .chips button{padding:4px 7px;gap:6px;font-size:14px} .sheet{padding:10px 12px 12px}}
+@media(max-width:480px){html[lang=en] #note{font-size:10.5px} #start{padding-top:calc(62px + var(--sat))} #where button{padding:0 10px} #where{max-width:calc(100vw - 196px)} #plan button{min-height:58px} #pick{padding:12px} #blade{padding:12px 20px 32px 16px} .chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px} .chips button{padding:4px 7px;gap:6px;font-size:14px} .sheet{padding:10px 12px 12px}}
 @media(max-height:640px){#map{width:112px;height:112px} #strip{top:calc(134px + var(--sat))} #strip button{height:30px} #start{padding-top:calc(12px + var(--sat));padding-bottom:calc(var(--note) + 10px + var(--sab))} #plan button{min-height:48px}}
 @media(max-height:500px){#strip{display:none} #xbtn{display:flex!important} .sheet{max-height:calc(100vh - 110px)} #stick{width:100px;height:100px} #blade{padding:8px 24px 28px 16px} #blade h1{font-size:26px} #pad button{width:52px;height:52px}}
 @media(prefers-reduced-motion:no-preference){.sheet,#card{animation:up .16s ease-out} @keyframes up{from{opacity:0;translate:0 8px}}}
@@ -146,6 +151,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:34px;border-radius:3px;bac
     <button data-s="more"><svg><use href="#i-more"/></svg><span>更多</span></button>
   </nav>
 </div>
+<div id="lang" class="plate" role="group" aria-label="语言" data-keep><button data-lang="zh">中文</button><button data-lang="en">EN</button></div>
 <div id="load" class="plate" hidden role="status"><span></span><div class="prog"><b></b></div></div>
 <div id="toast" class="plate" hidden role="status"></div>
 <section id="gal" hidden aria-label="渲染图"><header><h2>Blender 渲染图</h2><button id="gx" aria-label="关闭"><svg><use href="#i-x"/></svg></button></header><div id="gs" tabindex="0"></div><footer><button id="gp" aria-label="上一张"><svg><use href="#i-l"/></svg></button><span id="gn"></span><button id="gq" aria-label="下一张"><svg><use href="#i-r"/></svg></button></footer></section>
@@ -153,9 +159,10 @@ input[type=range]::-moz-range-thumb{width:12px;height:34px;border-radius:3px;bac
 <div id="note">供核对用，未经工程师、建筑师和认证师批准</div>
 
 <script>
+window.__lang = (function () { var q = /[?&]lang=(en|zh)/.exec(location.search); if (q) return q[1]; try { var v = localStorage.getItem('ringwood-lang'); if (v) return v; } catch (e) {} return /^zh/i.test(navigator.language || '') ? 'zh' : 'en'; })();
 // 先接住最早的错误：three.js 没下载到、浏览器太旧，都要说清楚
 window.__fail = function (title, text) { var f = document.getElementById('fail'); f.querySelector('h2').textContent = title; f.querySelector('p').textContent = text; f.hidden = false; f.querySelector('button').onclick = function () { location.reload(); }; };
-window.addEventListener('error', function (e) { if (!window.__booted && (e.target && e.target.tagName === 'SCRIPT' || e.message)) window.__fail('3D 程序没打开', '网络可能断了，或者浏览器太旧。连上网后点重试。' + (e.message ? '（' + e.message + '）' : '')); }, true);
+window.addEventListener('error', function (e) { if (!window.__booted && (e.target && e.target.tagName === 'SCRIPT' || e.message)) window.__lang === 'en' ? window.__fail('The 3D program did not start', 'The connection may be down, or the browser is too old. Get online, then try again.' + (e.message ? ' (' + e.message + ')' : '')) : window.__fail('3D 程序没打开', '网络可能断了，或者浏览器太旧。连上网后点重试。' + (e.message ? '（' + e.message + '）' : '')); }, true);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
 <script type="module" src="./app.js"></script>
