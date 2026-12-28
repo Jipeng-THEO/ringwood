@@ -1,4 +1,5 @@
 // 界面：按钮、小板、小地图、卡片、图库。只管显示和点按，做事都交给 app
+import { t, onLang } from './lang.js';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -16,7 +17,7 @@ export class Hud {
       if (!b.closest('.sheet') || d.room) b.blur(); });
     $('home').onclick = () => app.toStart(); $('wb').onclick = $('map').onclick = () => this.sheet(this.open === 'room' ? null : 'room'); $('tape').onclick = () => app.toggleTape(); $('doors').onclick = () => app.allDoors(); $('look').onclick = () => app.inspect(); $('act').onclick = () => app.useDoor(); $('sgal').onclick = () => this.gallery(true); $('cont').onclick = () => app.resume();
     $('gx').onclick = () => this.gallery(false); $('gp').onclick = () => this.slide(-1); $('gq').onclick = () => this.slide(1); $('gs').addEventListener('scroll', () => this.count(), { passive: true }); addEventListener('keydown', e => { if ($('gal').hidden) return; if (e.code === 'Escape') this.gallery(false); if (e.code === 'ArrowLeft') this.slide(-1); if (e.code === 'ArrowRight') this.slide(1); });
-    $('sheet').addEventListener('input', e => { const k = e.target.dataset.r; if (k) { app.slider(k, +e.target.value); this.outs(); } }); this.touchMode(touch());
+    $('sheet').addEventListener('input', e => { const k = e.target.dataset.r; if (k) { app.slider(k, +e.target.value); this.outs(); } }); this.touchMode(touch()); onLang(() => app.touched(3));
   }
   touchMode(v) { $('stick').hidden = !v; $('pad').hidden = !v; this.syncFly(); }
   syncFly() { $('fly').hidden = this.app.s.view !== 'fly'; $('look').hidden = this.app.s.view === 'fly'; }
@@ -57,7 +58,7 @@ export class Hud {
     return `<div class="chips"><button data-do="doors">全部开门</button><button data-do="gallery" ${this.pics && this.pics.length ? '' : 'hidden'}>看渲染图</button><button data-do="home">回到总图</button></div><h2>画质</h2><div class="seg"><button data-do="smooth">流畅</button><button data-do="clear">清晰</button></div><h2>怎么用</h2>` + (t ? '<p>左边摇杆走路，推到头是快走。右边拖动看四周。点一下东西，看它是什么。两指捏合调远近。</p>' : `<div class="keys">${K.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div>`) + '<p>墙面、地板、砖的花纹只是为了好看，不代表真实产品。</p>'; }
 
   /* ---------- 卡片 ---------- */
-  card(c) { const e = $('card'); if (!c) { e.hidden = true; return; } if (this.open) this.sheet(null); e.innerHTML = `<button class="x" aria-label="关闭"><svg><use href="#i-x"/></svg></button><h3>${esc(c.name)}</h3><dl>${c.rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`; e.hidden = false; e.querySelector('.x').onclick = () => { e.hidden = true; }; }
+  card(c) { const e = $('card'); if (!c) { e.hidden = true; return; } if (this.open) this.sheet(null); e.innerHTML = `<button class="x" aria-label="关闭"><svg><use href="#i-x"/></svg></button><h3>${esc(c.name)}</h3><dl>${c.rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd${a === '材料' && c.mat ? ` data-mat="${esc(c.mat.name)}" data-en="${esc(c.mat.en)}"` : ''}>${esc(b)}</dd>`).join('')}</dl>`; e.hidden = false; e.querySelector('.x').onclick = () => { e.hidden = true; }; }
 
   /* ---------- 小地图 ---------- */
   mapFor(unit, lv) {
@@ -70,9 +71,9 @@ export class Hud {
   minimap(unit, lv, x, z, yaw) {
     const cv = $('map').firstElementChild, px = Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!px) return; if (cv.width !== px) cv.width = cv.height = px; const M = this.mapFor(unit, lv), g = cv.getContext('2d'), metres = 11, s = px / metres / M.k * 1;
     g.fillStyle = '#c9c7be'; g.fillRect(0, 0, px, px); g.save(); g.translate(px / 2, px / 2); g.scale(s, s); g.translate(-(x - M.x0) * M.k, -(z - M.z0) * M.k); g.imageSmoothingEnabled = true; g.drawImage(M.c, 0, 0); g.restore();
-    if (px > 260) { g.fillStyle = '#51626d'; g.textAlign = 'center'; g.font = `500 ${px * .042}px "PingFang SC","Noto Sans CJK SC",sans-serif`; for (const r of this.app.index.rooms) if (r.unit === unit.id && r.lv === lv) { const u = px / 2 + (r.pos[0] - x) * px / metres, v = px / 2 + (r.pos[2] - z) * px / metres; if (Math.hypot(u - px / 2, v - px / 2) > px * .09) g.fillText(r.short || r.label, u, v); } }
+    if (px > 260) { g.fillStyle = '#51626d'; g.textAlign = 'center'; g.font = `500 ${px * .042}px "PingFang SC","Noto Sans CJK SC",sans-serif`; for (const r of this.app.index.rooms) if (r.unit === unit.id && r.lv === lv) { const u = px / 2 + (r.pos[0] - x) * px / metres, v = px / 2 + (r.pos[2] - z) * px / metres; if (Math.hypot(u - px / 2, v - px / 2) > px * .09) g.fillText(t(r.short || r.label), u, v); } }
     g.save(); g.translate(px / 2, px / 2); g.rotate(-yaw); const u = px / 176; g.fillStyle = 'rgba(27,92,158,.22)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 44 * u, -Math.PI / 2 - .55, -Math.PI / 2 + .55); g.fill(); g.fillStyle = '#1b5c9e'; g.strokeStyle = '#fff'; g.lineWidth = 1.6 * u; g.beginPath(); g.moveTo(0, -9 * u); g.lineTo(6.5 * u, 7 * u); g.lineTo(0, 3.6 * u); g.lineTo(-6.5 * u, 7 * u); g.closePath(); g.fill(); g.stroke(); g.restore();
-    g.fillStyle = '#13222c'; g.font = `700 ${12 * u}px "PingFang SC","Noto Sans CJK SC",sans-serif`; g.textAlign = 'center'; g.fillText('北', px / 2, 14 * u);
+    g.fillStyle = '#13222c'; g.font = `700 ${12 * u}px "PingFang SC","Noto Sans CJK SC",sans-serif`; g.textAlign = 'center'; g.fillText(t('北') === '北' && document.documentElement.lang === 'en' ? 'N' : '北', px / 2, 14 * u);
   }
 
   /* ---------- 图库 ---------- */
